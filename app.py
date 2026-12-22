@@ -1,5 +1,6 @@
 """Single-origin Flask application. Never loads the historical pickle."""
-import json, math, pathlib, threading
+import json, math, os, pathlib, threading, time
+from collections import defaultdict, deque
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 from exohabit.catalog import load, create_db, stats, planet_inputs, screening_withheld
@@ -17,6 +18,42 @@ DATA_SETUP_MSG = (
 def create_app():
     app=Flask(__name__,static_folder=None)
     app.config.update(MAX_CONTENT_LENGTH=16384)
+    # Minimal in-memory rate limit (per IP). Suitable for small public demo.
+    rl_window=max(1,int(os.environ.get('RATE_LIMIT_WINDOW_SECONDS','60')))
+    rl_max=max(1,int(os.environ.get('RATE_LIMIT_MAX_REQUESTS','120')))
+    rl_max_keys=max(256,int(os.environ.get('RATE_LIMIT_MAX_KEYS','4096')))
+    trust_proxy=os.environ.get('TRUST_PROXY_HEADERS','0')=='1'
+    rl={}; rl_lock=threading.Lock()
+    @app.before_request
+    def _rate_limit():
+        if request.path in ('/health','/api/v1/health'):
+            return None
+        if trust_proxy:
+            xff=request.headers.get('X-Forwarded-For','')
+            ip=(xff.split(',')[0].strip() if xff else request.remote_addr) or 'unknown'
+        else:
+            ip=request.remote_addr or 'unknown'
+        now=time.time()
+        with rl_lock:
+            # Opportunistic bounded cleanup to avoid unbounded memory growth.
+            if len(rl) > rl_max_keys:
+                cutoff=now-rl_window
+                stale=[k for k,q in rl.items() if not q or q[-1] < cutoff]
+                for k in stale:
+                    rl.pop(k,None)
+                if len(rl) > rl_max_keys:
+                    # Drop oldest buckets (best-effort) when still over cap.
+                    for k in list(rl.keys())[:len(rl)-rl_max_keys]:
+                        rl.pop(k,None)
+            q=rl.get(ip)
+            if q is None:
+                q=deque(); rl[ip]=q
+            cutoff=now-rl_window
+            while q and q[0] < cutoff: q.popleft()
+            if len(q) >= rl_max:
+                return jsonify(error='Rate limit exceeded. Please try again later.'), 429
+            q.append(now)
+        return None
     data_error=None
     rows=[]; meta={"source":"NASA Exoplanet Archive","source_date":None,"sha256":"","row_count":0}
     db=None; summary={"total":0,"hosts":0,"methods":{},"years":{},"methods_by_year":{},"coverage":{}}
@@ -86,9 +123,10 @@ def create_app():
     @app.get("/health")
     @app.get("/api/v1/health")
     def health():
+        # Liveness/health is 200 when the app is running; data readiness is reported separately.
         if data_error:
-            return jsonify(status="degraded",catalogue_rows=0,snapshot=None,legacy_model_loaded=False,error=data_error),503
-        return jsonify(status="ok",catalogue_rows=len(rows),snapshot=meta["sha256"][:12],legacy_model_loaded=False)
+            return jsonify(status="degraded",catalogue_rows=0,snapshot=None,legacy_model_loaded=False,error=data_error,ready=False)
+        return jsonify(status="ok",catalogue_rows=len(rows),snapshot=meta["sha256"][:12],legacy_model_loaded=False,ready=True)
     @app.get("/api/v1/stats")
     def stats_api():
         guard=require_data()

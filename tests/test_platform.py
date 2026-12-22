@@ -182,11 +182,11 @@ class PlatformTests(unittest.TestCase):
         ignore=BASE/".dockerignore"
         self.assertTrue(ignore.is_file())
         lines={line.strip() for line in ignore.read_text(encoding="utf-8").splitlines() if line.strip() and not line.strip().startswith("#")}
-        for excluded in (".git",".venv","legacy","models","data/processed","tests","scripts","docs"):
+        for excluded in (".git",".venv","legacy","models","data/processed","tests","docs"):
             self.assertTrue(excluded in lines or excluded+"/" in lines or f"**/{excluded}" in lines or f"**/{excluded}/" in lines, excluded)
         for pattern in ("__pycache__/","**/__pycache__/","*.py[cod]","**/*.py[cod]"):
             self.assertIn(pattern,lines)
-        for asset in ("requirements-lock.txt","app.py","utils.py","exohabit","frontend","data/snapshot"):
+        for asset in ("requirements-lock.txt","app.py","utils.py","exohabit","frontend","data/snapshot","scripts/refresh_catalog.py"):
             parts=asset.split("/")
             for i in range(1,len(parts)+1):
                 self.assertNotIn("/".join(parts[:i]),lines)
@@ -493,8 +493,9 @@ class PlatformTests(unittest.TestCase):
         with mock.patch('app.load', side_effect=FileNotFoundError('missing snapshot')):
             a = create_app(); c=a.test_client()
             h=c.get('/api/v1/health')
-            self.assertEqual(h.status_code,503)
+            self.assertEqual(h.status_code,200)
             self.assertEqual(h.json['status'],'degraded')
+            self.assertFalse(h.json['ready'])
             self.assertIn('refresh_catalog.py', h.json['error'])
             s=c.get('/api/v1/stats')
             self.assertEqual(s.status_code,503)
@@ -521,4 +522,29 @@ class PlatformTests(unittest.TestCase):
                 self.fail('expected FileExistsError')
             except FileExistsError:
                 pass
+
+    def test_phase55_rate_limit_and_proxy_header_safety(self):
+        import os
+        from unittest import mock
+        from app import create_app
+        with mock.patch.dict(os.environ, {'RATE_LIMIT_MAX_REQUESTS':'2','RATE_LIMIT_WINDOW_SECONDS':'60','TRUST_PROXY_HEADERS':'0'}):
+            a=create_app(); c=a.test_client()
+            self.assertEqual(c.get('/api/v1/health').status_code,200)
+            self.assertEqual(c.get('/api/v1/health').status_code,200)
+            self.assertEqual(c.get('/api/v1/health').status_code,200)  # health exempt
+            r1=c.get('/api/v1/stats')
+            r2=c.get('/api/v1/stats')
+            r3=c.get('/api/v1/stats')
+            self.assertEqual(r1.status_code,200)
+            self.assertEqual(r2.status_code,200)
+            self.assertEqual(r3.status_code,429)
+            self.assertIn('Rate limit', r3.json['error'])
+
+    def test_phase55_container_default_no_auto_download(self):
+        container=(BASE/'Containerfile').read_text()
+        docker=(BASE/'Dockerfile').read_text()
+        for text in (container,docker):
+            self.assertIn('ARG DOWNLOAD_NASA_SNAPSHOT=0', text)
+            self.assertIn('DOWNLOAD_NASA_SNAPSHOT" = "1"', text)
+            self.assertIn('Do not commit downloaded snapshot artifacts to git.', text)
 if __name__=="__main__":unittest.main()
