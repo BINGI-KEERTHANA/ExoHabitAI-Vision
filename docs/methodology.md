@@ -1,0 +1,11 @@
+# Screening methodology (v1)
+This is an illustrative solar-reference screening rubric, not a climate model or a universal HZ calculation. For a star at 5000–6000 K it checks radius 0.5–1.8 Earth radii and incident flux 0.36–1.11 Earth flux. Those thresholds are educational heuristics, not validated outcomes or an exact implementation of Kopparapu et al. For temperatures outside the domain or unknown required fields it abstains. Atmospheric composition, eccentricity variability, stellar activity, tides and uncertainty propagation are not evaluated.
+
+Solar-unit luminosity = stellar radius squared times (effective temperature / 5772 K)^4. Catalogued log luminosity is converted to linear when available. Incident flux uses observed catalogue flux if provided, otherwise luminosity divided by orbital distance squared. Equilibrium temperature = 278.3 K × (flux × (1 − Bond albedo))^0.25, assuming full redistribution and default albedo 0.3. This is not surface temperature. Orbital period = 365.25 days × sqrt(AU³ / solar masses), assuming negligible planetary mass. Density = 5.514 × mass / radius³ g/cm³, Earth units. Minimum-mass estimates and measurement limits are not accepted as exact masses. Entries flagged controversial in the NASA catalogue (`pl_controv_flag = 1`, i.e. confirmation status questioned in the published literature) abstain from screening. Withheld responses distinguish controversial catalogue entries, missing or non-exact required measurements, and temperatures outside the supported solar-reference domain. Input ranges are computational guards, not scientific boundaries.
+
+References:
+- NASA Archive column definitions: https://exoplanetarchive.ipac.caltech.edu/docs/API_PS_columns.html
+- Kopparapu et al. (2014), https://doi.org/10.1088/2041-8205/787/2/L29 (background, not implemented coefficients).
+- NASA Archive acknowledgement: https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html
+
+Machine learning: Complete positive non-limit radius, orbital period, and flux measurements are log-transformed and standardized then clustered with seeded K-means. Silhouette describes separation in this feature space; no supervised labels, accuracy, generalization or life claims. Missing observations lead to selection bias.

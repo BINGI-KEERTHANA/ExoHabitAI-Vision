@@ -1,0 +1,20 @@
+{
+  "status": "quarantined-excluded-from-release-tree",
+  "note": "Obsolete legacy artifacts are excluded from the proposed public source release tree. Do not deserialize pickle files. Hashes recorded for provenance.",
+  "artifacts": [
+    {
+      "name": "logistic_regression_final.pkl",
+      "original_path": "models/logistic_regression_final.pkl",
+      "size_bytes": 3409,
+      "sha256": "51aa33d50a9e4a17ddcdef40138b7805a5e8b3a122dabc2ed8ed41de6556ed94",
+      "present_in_release_tree": false
+    },
+    {
+      "name": "habitability_ranked.csv",
+      "original_path": "data/processed/habitability_ranked.csv",
+      "size_bytes": 409223,
+      "sha256": "6f85758cc4d3d797638ce6bdda4806263670d11b328845166d47c5827d7c8d75",
+      "present_in_release_tree": false
+    }
+  ]
+}

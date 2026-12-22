@@ -1,0 +1,35 @@
+# Development, history, and local tooling are not runtime assets.
+.git
+.gitignore
+.venv
+__pycache__/
+**/__pycache__/
+*.py[cod]
+**/*.py[cod]
+.pytest_cache
+**/.pytest_cache
+.playwright-mcp
+instance
+*.sqlite3
+.env
+*.log
+node_modules
+**/node_modules
+frontend/dist
+frontend/legacy
+
+# Historical/legacy artifacts are quarantined outside the runtime image.
+legacy
+models
+data/processed
+
+# Tests, maintenance scripts, and documentation are not copied into the image.
+tests
+scripts
+docs
+README.md
+CHANGELOG.md
+CODE_OF_CONDUCT.md
+CONTRIBUTING.md
+SECURITY.md
+LICENSE
