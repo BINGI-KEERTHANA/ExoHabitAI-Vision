@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+instance/
+*.sqlite3
+.env
+
+# Frontend build artifacts / dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Local NASA snapshot data (download via scripts/refresh_catalog.py; do not publish unresolved snapshot data)
+data/snapshot/planets.csv
+data/snapshot/planets.json
+data/snapshot/clusters.json
+data/snapshot/*.tmp
+!data/snapshot/.gitkeep
+
+# Legacy quarantined binaries (excluded from release tree; backups kept outside repo)
+legacy/artifacts/

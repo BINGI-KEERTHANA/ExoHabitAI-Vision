@@ -1,0 +1,2 @@
+/* Legacy Three.js background is preserved in Git history.
+   The current accessible interface uses a local CSS illustration. */

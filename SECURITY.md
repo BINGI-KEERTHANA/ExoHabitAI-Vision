@@ -1,0 +1,2 @@
+# Security
+Report suspected vulnerabilities privately to the repository maintainer using GitHub's private reporting mechanism if enabled. Avoid public exploit details until remediation. Do not test external deployments without permission. Never load the historical pickle; it is quarantined under `legacy/artifacts/` with a do-not-load warning and is excluded from the container build context. Verify snapshots and dependency updates before release. The prototype is not security-certified.
