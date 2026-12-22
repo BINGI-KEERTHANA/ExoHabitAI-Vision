@@ -90,11 +90,15 @@ This writes `data/snapshot/clusters.json` for the active snapshot. Do not treat 
 ## Container (Podman/Docker)
 
 ```bash
+# Safe default: source-only image (no NASA snapshot downloaded/bundled)
 podman build -t exohabitai-vision -f Containerfile .
 podman run --rm -p 8000:8000 exohabitai-vision
+
+# Optional: provision NASA snapshot at build time (verify data rights/terms before public hosting)
+podman build --build-arg DOWNLOAD_NASA_SNAPSHOT=1 -t exohabitai-vision-data -f Containerfile .
 ```
 
-Open http://127.0.0.1:8000. For source-only use, download the NASA snapshot first (see Quick start) before building so the image includes validated local data. After data is present, runtime is offline.
+Open http://127.0.0.1:8000. Default build is a safe limited demo (screening works; catalogue requires local data provisioning). For full local catalogue, download the NASA snapshot first (see Quick start) or use the explicit build arg. After data is present, runtime is offline.
 
 ## Tests
 

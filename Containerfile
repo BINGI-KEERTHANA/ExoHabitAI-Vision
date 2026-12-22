@@ -26,9 +26,20 @@ RUN pip install --no-cache-dir --disable-pip-version-check -r requirements-lock.
 
 COPY --chown=exo:exo app.py utils.py ./
 COPY --chown=exo:exo exohabit ./exohabit
+COPY --chown=exo:exo scripts ./scripts
 COPY --chown=exo:exo --from=frontend-build /build/frontend/dist ./frontend/dist
 COPY --chown=exo:exo frontend/favicon.svg frontend/script.js frontend/style.css frontend/bg.js ./frontend/
 COPY --chown=exo:exo data/snapshot ./data/snapshot
+
+# Optional build-time data provisioning from official NASA Exoplanet Archive TAP.
+# DEFAULT OFF (safe): source-only image does not include or fetch NASA snapshot data.
+# To provision data intentionally (verify rights/terms before public hosting), build with:
+#   --build-arg DOWNLOAD_NASA_SNAPSHOT=1
+# Do not commit downloaded snapshot artifacts to git.
+ARG DOWNLOAD_NASA_SNAPSHOT=0
+RUN if [ "$DOWNLOAD_NASA_SNAPSHOT" = "1" ] && [ ! -f /app/data/snapshot/planets.csv ]; then \
+      PYTHONPATH=/app python scripts/refresh_catalog.py /app/data/snapshot/planets.csv; \
+    fi && chown -R exo:exo /app/data/snapshot
 
 USER exo
 EXPOSE 8000

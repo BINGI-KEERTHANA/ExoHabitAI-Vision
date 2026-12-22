@@ -17,10 +17,12 @@ export function clear(node: Element): void { node.replaceChildren(); }
 
 export function showError(container: Element, error: unknown): void {
   clear(container);
-  const wrap = el("div", undefined, "error-box");
+  const msg = friendlyError(error);
+  const dataMissing = /snapshot data is not installed|data_missing|refresh_catalog\.py/i.test(msg);
+  const wrap = el("div", undefined, dataMissing ? "error-box info-box" : "error-box");
   wrap.setAttribute("role", "alert");
-  wrap.append(el("strong", "Something went wrong"));
-  wrap.append(el("p", friendlyError(error)));
+  wrap.append(el("strong", dataMissing ? "Catalogue data not available" : "Something went wrong"));
+  wrap.append(el("p", msg));
   container.append(wrap);
 }
 

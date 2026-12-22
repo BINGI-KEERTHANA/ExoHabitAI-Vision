@@ -18,9 +18,9 @@ export async function api<T>(url: string, options: RequestInit = {}): Promise<T>
   const body = await response.json().catch(() => ({ error: "The server returned an unexpected response." }));
   if (!response.ok) {
     const msg = (body as { error?: string }).error;
-    const friendly = response.status >= 500
+    const friendly = (response.status >= 500 && response.status !== 503)
       ? "The server encountered a problem. Please try again in a moment."
-      : (msg || "Request failed.");
+      : (msg || (response.status >= 500 ? "The server encountered a problem. Please try again in a moment." : "Request failed."));
     throw new ApiError(friendly, response.status);
   }
   return body as T;

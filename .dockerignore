@@ -18,14 +18,19 @@ node_modules
 frontend/dist
 frontend/legacy
 
+# Local NASA snapshot/derived artifacts are never bundled by default (source-only / rights-aware).
+data/snapshot/planets.csv
+data/snapshot/planets.json
+data/snapshot/clusters.json
+data/snapshot/*.tmp
+
 # Historical/legacy artifacts are quarantined outside the runtime image.
 legacy
 models
 data/processed
 
-# Tests, maintenance scripts, and documentation are not copied into the image.
+# Tests and documentation are not copied into the image (scripts kept for build-time data provisioning).
 tests
-scripts
 docs
 README.md
 CHANGELOG.md
